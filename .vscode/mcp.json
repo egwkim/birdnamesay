@@ -1,0 +1,14 @@
+{
+  "servers": {
+    "playwright": {
+      "command": "fnm",
+      "args": [
+        "exec",
+        "--using",
+        "default",
+        "npx.cmd",
+        "@playwright/mcp@latest"
+      ]
+    }
+  }
+}

@@ -1,0 +1,279 @@
+<div id="file-modal" class="modal">
+  <div class="modal-content">
+    <div class="modal-title">Select Character List</div>
+
+    <div class="modal-section">
+      <div class="modal-section-title">Example Files</div>
+      <button class="file-button" data-file="birdnames_inat.txt">iNaturalist Taxonomy DarwinCore Archive</button>
+      <button class="file-button" data-file="birdnames_nibr.txt">국립생물자원관 국가생물종목록</button>
+    </div>
+
+    <div class="modal-section">
+      <div class="modal-section-title">Upload Custom File</div>
+      <input type="file" id="file-upload" class="upload-input" accept=".txt,.csv" />
+    </div>
+
+    <div class="modal-buttons">
+      <button class="confirm-btn" id="confirm-btn">Confirm</button>
+      <button class="cancel-btn" id="cancel-btn">Cancel</button>
+    </div>
+  </div>
+</div>
+
+<style>
+  .modal {
+    display: none;
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    background-color: rgba(0, 0, 0, 0.5);
+    z-index: 1000;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .modal.active {
+    display: flex;
+  }
+
+  .modal-content {
+    background-color: white;
+    padding: 30px;
+    border-radius: 8px;
+    max-width: 500px;
+    width: 90%;
+    max-height: 80vh;
+    overflow-y: auto;
+  }
+
+  .modal-title {
+    font-size: 20px;
+    font-weight: bold;
+    margin-bottom: 20px;
+  }
+
+  .modal-section {
+    margin-bottom: 20px;
+  }
+
+  .modal-section-title {
+    font-size: 14px;
+    font-weight: bold;
+    color: #666;
+    margin-bottom: 10px;
+  }
+
+  .file-button {
+    display: block;
+    width: 100%;
+    padding: 10px;
+    margin-bottom: 8px;
+    border: 1px solid #ddd;
+    background-color: #f9f9f9;
+    border-radius: 4px;
+    cursor: pointer;
+    text-align: left;
+    transition: background-color 0.2s;
+  }
+
+  .file-button:hover {
+    background-color: #e8f4f8;
+  }
+
+  .file-button.selected {
+    background-color: #007bff;
+    color: white;
+    border-color: #007bff;
+  }
+
+  .upload-input {
+    display: block;
+    width: 100%;
+    padding: 10px;
+    border: 2px solid #ddd;
+    border-radius: 4px;
+    cursor: pointer;
+  }
+
+  .modal-buttons {
+    display: flex;
+    gap: 10px;
+    margin-top: 20px;
+  }
+
+  .modal-buttons button {
+    flex: 1;
+    padding: 10px;
+    border: 1px solid #ddd;
+    border-radius: 4px;
+    cursor: pointer;
+    font-size: 14px;
+    transition: background-color 0.2s;
+  }
+
+  .modal-buttons .confirm-btn {
+    background-color: #007bff;
+    color: white;
+    border-color: #007bff;
+  }
+
+  .modal-buttons .confirm-btn:hover {
+    background-color: #0056b3;
+  }
+
+  .modal-buttons .cancel-btn {
+    background-color: #f5f5f5;
+  }
+
+  .modal-buttons .cancel-btn:hover {
+    background-color: #e0e0e0;
+  }
+</style>
+
+<script>
+  const fileModal = document.getElementById('file-modal');
+  const confirmBtn = document.getElementById('confirm-btn');
+  const cancelBtn = document.getElementById('cancel-btn');
+  const fileUpload = document.getElementById('file-upload');
+  let selectedFile = 'birdnames_inat.txt'; // Set default file
+
+  // Helper function to check if a character is Hangul
+  function isHangul(char) {
+    const code = char.charCodeAt(0);
+    return code >= 0xac00 && code <= 0xd7a3; // Hangul Syllables range
+  }
+
+  // Ensure global state exists
+  if (!window.birdNameApp) {
+    window.birdNameApp = {
+      wordList: [],
+      charToWords: {},
+    };
+  }
+
+  // Helper function to build character to words mapping
+  function buildCharToWordsMapping(fileContent) {
+    window.birdNameApp.wordList = fileContent.split(/\s+/).filter((word) => word.length > 0);
+
+    // Build character to words mapping (only for Hangul characters)
+    window.birdNameApp.charToWords = {};
+    window.birdNameApp.wordList.forEach((word) => {
+      const uniqueChars = new Set(word);
+      uniqueChars.forEach((char) => {
+        // Only map Hangul characters
+        if (isHangul(char)) {
+          if (!window.birdNameApp.charToWords[char]) {
+            window.birdNameApp.charToWords[char] = [];
+          }
+          window.birdNameApp.charToWords[char].push(word);
+        }
+      });
+    });
+  }
+
+  // Load default file on page load
+  async function loadDefaultFile() {
+    try {
+      const response = await fetch(`/birdnamesay/example/${selectedFile}`);
+      const fileContent = await response.text();
+
+      // Update filename display
+      const filenameDisplay = document.getElementById('filename-display');
+      if (filenameDisplay) {
+        filenameDisplay.textContent = selectedFile;
+      }
+
+      // Mark the default file as selected in the modal
+      const defaultFileBtn = document.querySelector('[data-file="birdnames_inat.txt"]');
+      if (defaultFileBtn) {
+        defaultFileBtn.classList.add('selected');
+      }
+
+      // Build character mapping
+      buildCharToWordsMapping(fileContent);
+
+      // Emit event to notify InputBox to update character spans
+      document.dispatchEvent(new CustomEvent('characterListUpdated'));
+    } catch (error) {
+      console.error('Error loading default file:', error);
+    }
+  }
+
+  // Load default file on page ready
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', loadDefaultFile);
+  } else {
+    loadDefaultFile();
+  }
+
+  cancelBtn.addEventListener('click', () => {
+    fileModal.classList.remove('active');
+    fileUpload.value = '';
+  });
+
+  // Example file buttons
+  document.querySelectorAll('.file-button').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      document.querySelectorAll('.file-button').forEach((b) => b.classList.remove('selected'));
+      btn.classList.add('selected');
+      selectedFile = btn.dataset.file;
+      fileUpload.value = '';
+    });
+  });
+
+  // File upload handler
+  fileUpload.addEventListener('change', (e) => {
+    if (e.target.files.length > 0) {
+      document.querySelectorAll('.file-button').forEach((b) => b.classList.remove('selected'));
+      selectedFile = e.target.files[0];
+    }
+  });
+
+  // Confirm button handler
+  confirmBtn.addEventListener('click', async () => {
+    if (!selectedFile) {
+      alert('Please select a file');
+      return;
+    }
+
+    let fileName = '';
+    let fileContent = '';
+
+    if (typeof selectedFile === 'string') {
+      // Example file
+      fileName = selectedFile;
+      try {
+        const response = await fetch(`/birdnamesay/example/${selectedFile}`);
+        fileContent = await response.text();
+      } catch (error) {
+        alert('Error loading file: ' + error.message);
+        return;
+      }
+    } else {
+      // Uploaded file
+      fileName = selectedFile.name;
+      fileContent = await selectedFile.text();
+    }
+
+    // Update filename display
+    const filenameDisplay = document.getElementById('filename-display');
+    filenameDisplay.textContent = fileName;
+
+    // Build character mapping
+    buildCharToWordsMapping(fileContent);
+
+    // Emit event to notify InputBox to re-validate all characters
+    document.dispatchEvent(new CustomEvent('characterListUpdated'));
+
+    fileModal.classList.remove('active');
+  });
+
+  // Close modal when clicking outside
+  fileModal.addEventListener('click', (e) => {
+    if (e.target === fileModal) {
+      fileModal.classList.remove('active');
+    }
+  });
+</script>
