@@ -2,8 +2,8 @@ from pathlib import Path
 
 import pandas as pd
 
-EXAMPLE_DIR = Path(__file__).parent
-DATA_DIR = EXAMPLE_DIR / "data"
+SCRIPT_DIR = Path(__file__).parent
+DATA_DIR = SCRIPT_DIR / "data"
 
 
 def extract_bird_names_inat():
@@ -60,7 +60,7 @@ def extract_bird_names(source="inat"):
 
 
 def write_list_to_file(items, filename, delimiter='\n'):
-    with open(EXAMPLE_DIR / filename, 'w', encoding='utf-8') as f:
+    with open(SCRIPT_DIR / filename, 'w', encoding='utf-8') as f:
         f.write(delimiter.join(items))
 
 

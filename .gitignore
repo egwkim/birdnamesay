@@ -1,5 +1,5 @@
 # Example dataset
-data/
+scripts/data/
 
 # build output
 dist/
